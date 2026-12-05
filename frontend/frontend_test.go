@@ -1,52 +1,57 @@
-//go:build wasm
-
-package media
+package frontend
 
 import (
 	"syscall/js"
 	"testing"
 
+	"webtyp.com/await"
 	"webtyp.com/dom"
 	"webtyp.com/fmt"
 	"webtyp.com/jsvalue"
+	"webtyp.com/media"
 )
 
-const isWasm = true
-
 func TestAll(t *testing.T) {
-	runTests(t)
+	testZeroConstraints(t)
 	testConstraintsJS(t)
 	testWASMSuite(t)
+	testTakePhoto(t)
+}
+
+func testZeroConstraints(t *testing.T) {
+	if _, err := Request(media.Constraints{}); err != media.ErrNoMediaRequested {
+		t.Errorf("Request(Constraints{}) err = %v, want %v", err, media.ErrNoMediaRequested)
+	}
 }
 
 // testConstraintsJS covers plan tests 1-4: the JavaScript MediaStreamConstraints
 // object produced by webtyp.com/jsvalue from a Constraints value.
 func testConstraintsJS(t *testing.T) {
-	// 1. Camera() -> { video: true }, no audio key.
-	c1 := jsvalue.ToJS(Camera())
-	if c1.Get(propVideo).Type() != js.TypeBoolean || !c1.Get(propVideo).Bool() {
-		t.Errorf("Camera() video = %v, want true", c1.Get(propVideo))
+	// 1. media.Camera() -> { video: true }, no audio key.
+	c1 := jsvalue.ToJS(media.Camera())
+	if c1.Get("video").Type() != js.TypeBoolean || !c1.Get("video").Bool() {
+		t.Errorf("media.Camera() video = %v, want true", c1.Get("video"))
 	}
-	if !c1.Get(propAudio).IsUndefined() {
-		t.Errorf("Camera() audio key present, want absent")
+	if !c1.Get("audio").IsUndefined() {
+		t.Errorf("media.Camera() audio key present, want absent")
 	}
 
-	// 2. Camera().And(Microphone()) -> both keys true.
-	c2 := jsvalue.ToJS(Camera().And(Microphone()))
-	if !c2.Get(propVideo).Bool() || !c2.Get(propAudio).Bool() {
-		t.Errorf("And() = video:%v audio:%v, want both true", c2.Get(propVideo), c2.Get(propAudio))
+	// 2. media.Camera().And(media.Microphone()) -> both keys true.
+	c2 := jsvalue.ToJS(media.Camera().And(media.Microphone()))
+	if !c2.Get("video").Bool() || !c2.Get("audio").Bool() {
+		t.Errorf("And() = video:%v audio:%v, want both true", c2.Get("video"), c2.Get("audio"))
 	}
 
 	// 3. Front() -> facingMode "user"; Back() -> "environment".
-	if got := jsvalue.ToJS(Camera().Front()).Get(propVideo).Get(propFacingMode).String(); got != facingUser {
-		t.Errorf("Front() facingMode = %q, want %q", got, facingUser)
+	if got := jsvalue.ToJS(media.Camera().Front()).Get("video").Get("facingMode").String(); got != "user" {
+		t.Errorf("Front() facingMode = %q, want %q", got, "user")
 	}
-	if got := jsvalue.ToJS(Camera().Back()).Get(propVideo).Get(propFacingMode).String(); got != facingEnvironment {
-		t.Errorf("Back() facingMode = %q, want %q", got, facingEnvironment)
+	if got := jsvalue.ToJS(media.Camera().Back()).Get("video").Get("facingMode").String(); got != "environment" {
+		t.Errorf("Back() facingMode = %q, want %q", got, "environment")
 	}
 
 	// 4. Device("abc") -> deviceId: { exact: "abc" }.
-	if got := jsvalue.ToJS(Camera().Device("abc")).Get(propVideo).Get(propDeviceID).Get(propExact).String(); got != "abc" {
+	if got := jsvalue.ToJS(media.Camera().Device("abc")).Get("video").Get(propDeviceID).Get("exact").String(); got != "abc" {
 		t.Errorf("Device() deviceId.exact = %q, want \"abc\"", got)
 	}
 }
@@ -116,12 +121,12 @@ func testWASMSuite(t *testing.T) {
 		domName string
 		wantErr error
 	}{
-		{"NotAllowedError", ErrPermissionDenied},
-		{"NotFoundError", ErrNoDevice},
-		{"NotReadableError", ErrDeviceBusy},
-		{"OverconstrainedError", ErrConstraintsUnsatisfiable},
-		{"SecurityError", ErrInsecureContext},
-		{"AbortError", ErrAborted},
+		{"NotAllowedError", media.ErrPermissionDenied},
+		{"NotFoundError", media.ErrNoDevice},
+		{"NotReadableError", media.ErrDeviceBusy},
+		{"OverconstrainedError", media.ErrConstraintsUnsatisfiable},
+		{"SecurityError", media.ErrInsecureContext},
+		{"AbortError", media.ErrAborted},
 	}
 
 	for _, tc := range domExceptions {
@@ -141,12 +146,12 @@ func testWASMSuite(t *testing.T) {
 			setJSProperty(win, propNavigator, fakeNav)
 			setJSProperty(win, propIsSecureContext, js.ValueOf(true))
 
-			_, err := Request(Camera())
+			_, err := Request(media.Camera())
 			fakeGetUserMedia.Release()
 
 			if nameToTest == "SecurityError" {
 				if err == nil || !fmt.Contains(fmt.Convert(err.Error()).String(), "secure context") {
-					t.Errorf("Request() for SecurityError err = %v, want ErrInsecureContext msg", err)
+					t.Errorf("Request() for SecurityError err = %v, want media.ErrInsecureContext msg", err)
 				}
 			} else if err != wantToTest {
 				t.Errorf("Request() for %s err = %v, want %v", nameToTest, err, wantToTest)
@@ -154,7 +159,7 @@ func testWASMSuite(t *testing.T) {
 		})
 	}
 
-	// Test 7: isSecureContext == false -> ErrInsecureContext, platform never called, message contains origin.
+	// Test 7: isSecureContext == false -> media.ErrInsecureContext, platform never called, message contains origin.
 	t.Run("InsecureContext", func(t *testing.T) {
 		called := false
 		fakeGetUserMedia := js.FuncOf(func(this js.Value, args []js.Value) any {
@@ -171,7 +176,7 @@ func testWASMSuite(t *testing.T) {
 		setJSProperty(win, propNavigator, fakeNav)
 		setJSProperty(win, propIsSecureContext, js.ValueOf(false))
 
-		_, err := Request(Camera())
+		_, err := Request(media.Camera())
 		fakeGetUserMedia.Release()
 
 		if called {
@@ -197,8 +202,8 @@ func testWASMSuite(t *testing.T) {
 
 		err := s.AttachTo(*el)
 
-		if err != ErrElementNotMedia {
-			t.Errorf("AttachTo(div) err = %v, want ErrElementNotMedia", err)
+		if err != media.ErrElementNotMedia {
+			t.Errorf("AttachTo(div) err = %v, want media.ErrElementNotMedia", err)
 		}
 	})
 
@@ -287,6 +292,59 @@ func testWASMSuite(t *testing.T) {
 		}
 		if devs[1].Kind != KindMicrophone || devs[1].ID != "mic1" || devs[1].Label != "" {
 			t.Errorf("Devices()[1] = %+v, want microphone mic1 with empty label", devs[1])
+		}
+	})
+}
+
+// testTakePhoto uses a canvas as the camera (canvas.captureStream), so no device is needed.
+func testTakePhoto(t *testing.T) {
+	win := js.Global()
+	doc := win.Get("document")
+	body := doc.Get("body")
+
+	canvas := doc.Call("createElement", "canvas")
+	canvas.Set("width", 64)
+	canvas.Set("height", 48)
+	ctx := canvas.Call("getContext", "2d")
+	ctx.Set("fillStyle", "#cc3333")
+	ctx.Call("fillRect", 0, 0, 64, 48)
+	s := newStream(canvas.Call("captureStream"))
+	defer s.Stop()
+
+	t.Run("TakePhotoBeforeAttach", func(t *testing.T) {
+		if _, err := s.TakePhoto(); err != media.ErrNoVideoAttached {
+			t.Fatalf("TakePhoto() before AttachTo err = %v, want media.ErrNoVideoAttached", err)
+		}
+	})
+
+	t.Run("TakePhotoIsJPEG", func(t *testing.T) {
+		videoEl := doc.Call("createElement", "video")
+		videoEl.Set("id", "test-photo-video")
+		videoEl.Set("muted", true)
+		body.Call("appendChild", videoEl)
+		defer body.Call("removeChild", videoEl)
+
+		el := dom.NewElement("video")
+		el.SetID("test-photo-video")
+		if err := s.AttachTo(*el); err != nil {
+			t.Fatalf("AttachTo(video) err = %v", err)
+		}
+		if _, err := await.Promise(videoEl.Call("play")); err != nil {
+			t.Fatalf("video.play() err = %v", err)
+		}
+		photo, err := s.TakePhoto()
+		if err != nil {
+			t.Fatalf("TakePhoto() err = %v", err)
+		}
+		if len(photo) < 3 || photo[0] != 0xFF || photo[1] != 0xD8 || photo[2] != 0xFF {
+			t.Fatalf("TakePhoto() is not a JPEG: first bytes % x", photo[:3])
+		}
+	})
+
+	t.Run("TakePhotoAfterStop", func(t *testing.T) {
+		s.Stop()
+		if _, err := s.TakePhoto(); err != media.ErrStreamNotLive {
+			t.Fatalf("TakePhoto() after Stop err = %v, want media.ErrStreamNotLive", err)
 		}
 	})
 }

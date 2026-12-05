@@ -1,18 +1,19 @@
-//go:build wasm
-
-package media
+package frontend
 
 import (
 	"syscall/js"
 
 	"webtyp.com/dom"
 	"webtyp.com/fmt"
+	imagefrontend "webtyp.com/image/frontend"
+	"webtyp.com/media"
 )
 
 // Stream is a live capture. It stays live until Stop, or until the user revokes
 // access from the browser UI.
 type Stream struct {
 	value   js.Value
+	video   js.Value // the <video> AttachTo bound, read by TakePhoto; undefined until then
 	stopped bool
 }
 
@@ -25,28 +26,56 @@ func newStream(v js.Value) *Stream {
 func (s *Stream) AttachTo(el dom.Element) error {
 	id := el.GetID()
 	if id == "" {
-		return ErrElementNotMedia
+		return media.ErrElementNotMedia
 	}
 	doc := js.Global().Get("document")
 	if doc.IsUndefined() || doc.IsNull() {
-		return ErrNotInBrowser
+		return media.ErrNotInBrowser
 	}
 	domEl := doc.Call("getElementById", id)
 	if domEl.IsUndefined() || domEl.IsNull() {
-		return ErrElementNotMedia
+		return media.ErrElementNotMedia
 	}
 
 	tagVal := domEl.Get(propTagName)
 	if tagVal.IsUndefined() || tagVal.IsNull() {
-		return ErrElementNotMedia
+		return media.ErrElementNotMedia
 	}
 	tag := fmt.ToUpper(tagVal.String())
 	if tag != tagVideo && tag != tagAudio {
-		return ErrElementNotMedia
+		return media.ErrElementNotMedia
 	}
 
 	domEl.Set(propSrcObject, s.value)
+	if tag == tagVideo {
+		s.video = domEl
+	}
 	return nil
+}
+
+// TakePhoto returns the frame the attached <video> shows now, as a JPEG no larger than
+// imagefrontend.DefaultMaxEdge pixels on its longest side. Call AttachTo with a <video> first.
+//
+//	photo, err := stream.TakePhoto() // photo[0:2] == 0xFF 0xD8
+func (s *Stream) TakePhoto() ([]byte, error) {
+	if !s.Live() {
+		return nil, media.ErrStreamNotLive
+	}
+	if s.video.IsUndefined() || s.video.IsNull() {
+		return nil, media.ErrNoVideoAttached
+	}
+	if s.video.Get(propReadyState).Int() < haveCurrentData {
+		return nil, media.ErrNoFrameYet
+	}
+	res, err := imagefrontend.Compress(s.video, imagefrontend.Config{
+		MaxEdge: imagefrontend.DefaultMaxEdge,
+		Quality: photoQuality,
+		Type:    photoType,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return res.Data, nil
 }
 
 // Stop ends every track and releases the hardware. Safe to call twice.

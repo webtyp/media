@@ -1,12 +1,11 @@
-//go:build wasm
-
-package media
+package frontend
 
 import (
 	"syscall/js"
 
 	"webtyp.com/await"
 	"webtyp.com/jsvalue"
+	"webtyp.com/media"
 	"webtyp.com/model"
 )
 
@@ -62,7 +61,7 @@ func Devices() ([]Device, error) {
 
 	promise := md.Call(propEnumerateDevs)
 	if !isThenable(promise) {
-		return nil, ErrNotInBrowser
+		return nil, media.ErrNotInBrowser
 	}
 
 	list, err := await.Promise(promise)

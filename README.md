@@ -1,21 +1,45 @@
 # media
 <img src="docs/img/badges.svg">
 
-Typed camera, microphone and media device access for WebTyp — getUserMedia, device enumeration and typed permission errors
+Typed camera, microphone and media-device access for WebTyp: `getUserMedia`, device enumeration, typed permission
+errors and a photo of the live video.
 
-## Status
+## Why This Exists
 
-Under construction. The API is specified in [docs/PLAN.md](docs/PLAN.md);
-nothing is implemented yet.
+[`getUserMedia`](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) answers with promises and
+DOMException names, and a photo of the video needs a canvas.
+
+| Without | With |
+|---|---|
+| promises, `DOMException` names to compare, a canvas and an encoder to take a photo | `frontend.Request(media.Camera())`, typed errors, `stream.TakePhoto()` |
+
+## Before You Start
+
+- Secure context only (HTTPS or `localhost`); `webtyp dev` serves HTTPS.
+- Two places: the root `webtyp.com/media` (what to ask for, the errors) is shared; `webtyp.com/media/frontend` (`Request`,
+  `Stream`, `Devices`) builds only for the browser, so server code cannot call it.
+- `Request` and `TakePhoto` wait for the browser: call them from a goroutine started by `Init` or by a click.
+
+## Step-by-Step Guide
 
 ```go
-stream, err := media.Request(media.Camera().And(media.Microphone()))
+stream, err := frontend.Request(media.Camera()) // import "webtyp.com/media/frontend"
 if err == media.ErrPermissionDenied {
-    // the user said no
+	return // the person said no
 }
 defer stream.Stop()
-stream.AttachTo(videoEl)
+video := dom.NewElement("video") // already in the page, with its id
+if err := stream.AttachTo(*video); err != nil {
+	return
+}
+photo, err := stream.TakePhoto() // JPEG bytes, longest side ≤ 1920 px
 ```
 
-Requires a secure context: the camera and microphone are unavailable over plain
-HTTP on any origin other than `localhost`. `webtyp dev` serves HTTPS.
+Source: [frontend/stream.go](frontend/stream.go), [errors.go](errors.go), [constraints.go](constraints.go).
+
+## Documentation Map
+
+| Document | What it explains |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | how a request, a stream and a photo work |
+| [docs/TESTS.md](docs/TESTS.md) | what each test proves |
