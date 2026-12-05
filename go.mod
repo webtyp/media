@@ -5,10 +5,10 @@ go 1.26.8
 require (
 	webtyp.com/await v0.1.2
 	webtyp.com/dom v0.13.35
-	webtyp.com/fmt v1.0.2
+	webtyp.com/fmt v1.0.3
 	webtyp.com/image v0.1.27
 	webtyp.com/jsvalue v0.1.6
-	webtyp.com/model v0.2.23
+	webtyp.com/model v0.2.30
 )
 
 require (
