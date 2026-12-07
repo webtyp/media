@@ -6,7 +6,7 @@ require (
 	webtyp.com/await v0.1.2
 	webtyp.com/dom v0.13.37
 	webtyp.com/fmt v1.0.3
-	webtyp.com/image v0.1.27
+	webtyp.com/image v0.1.30
 	webtyp.com/jsvalue v0.1.6
 	webtyp.com/model v0.2.30
 )
