@@ -27,10 +27,14 @@ func testZeroConstraints(t *testing.T) {
 // testConstraintsJS covers plan tests 1-4: the JavaScript MediaStreamConstraints
 // object produced by webtyp.com/jsvalue from a Constraints value.
 func testConstraintsJS(t *testing.T) {
-	// 1. media.Camera() -> { video: true }, no audio key.
+	// 1. media.Camera() asks for the highest resolution the device gives: without it the browser opens a 1080p
+	// capture card at 640x480 and every photo of an endoscopy loses most of its detail.
 	c1 := jsvalue.ToJS(media.Camera())
-	if c1.Get("video").Type() != js.TypeBoolean || !c1.Get("video").Bool() {
-		t.Errorf("media.Camera() video = %v, want true", c1.Get("video"))
+	if got := c1.Get("video").Get("width").Get("ideal"); got.Type() != js.TypeNumber || got.Int() != 4096 {
+		t.Errorf("media.Camera() video.width.ideal = %v, want 4096", got)
+	}
+	if got := c1.Get("video").Get("height").Get("ideal"); got.Type() != js.TypeNumber || got.Int() != 2160 {
+		t.Errorf("media.Camera() video.height.ideal = %v, want 2160", got)
 	}
 	if !c1.Get("audio").IsUndefined() {
 		t.Errorf("media.Camera() audio key present, want absent")
@@ -38,7 +42,7 @@ func testConstraintsJS(t *testing.T) {
 
 	// 2. media.Camera().And(media.Microphone()) -> both keys true.
 	c2 := jsvalue.ToJS(media.Camera().And(media.Microphone()))
-	if !c2.Get("video").Bool() || !c2.Get("audio").Bool() {
+	if !c2.Get("video").Truthy() || !c2.Get("audio").Bool() {
 		t.Errorf("And() = video:%v audio:%v, want both true", c2.Get("video"), c2.Get("audio"))
 	}
 
@@ -303,16 +307,16 @@ func testTakePhoto(t *testing.T) {
 	body := doc.Get("body")
 
 	canvas := doc.Call("createElement", "canvas")
-	canvas.Set("width", 64)
-	canvas.Set("height", 48)
+	canvas.Set("width", 2400)
+	canvas.Set("height", 1200)
 	ctx := canvas.Call("getContext", "2d")
 	ctx.Set("fillStyle", "#cc3333")
-	ctx.Call("fillRect", 0, 0, 64, 48)
+	ctx.Call("fillRect", 0, 0, 2400, 1200)
 	s := newStream(canvas.Call("captureStream"))
 	defer s.Stop()
 
 	t.Run("TakePhotoBeforeAttach", func(t *testing.T) {
-		if _, err := s.TakePhoto(); err != media.ErrNoVideoAttached {
+		if _, err := s.TakePhoto(media.SmallerPhoto); err != media.ErrNoVideoAttached {
 			t.Fatalf("TakePhoto() before AttachTo err = %v, want media.ErrNoVideoAttached", err)
 		}
 	})
@@ -332,19 +336,44 @@ func testTakePhoto(t *testing.T) {
 		if _, err := await.Promise(videoEl.Call("play")); err != nil {
 			t.Fatalf("video.play() err = %v", err)
 		}
-		photo, err := s.TakePhoto()
+		photo, err := s.TakePhoto(media.SmallerPhoto)
 		if err != nil {
 			t.Fatalf("TakePhoto() err = %v", err)
 		}
 		if len(photo) < 3 || photo[0] != 0xFF || photo[1] != 0xD8 || photo[2] != 0xFF {
 			t.Fatalf("TakePhoto() is not a JPEG: first bytes % x", photo[:3])
 		}
+		if w := jpegWidth(photo); w != 1920 {
+			t.Fatalf("a smaller photo of a 2400 px frame is %d px wide, want 1920", w)
+		}
+		full, err := s.TakePhoto(media.FullQualityPhoto)
+		if err != nil {
+			t.Fatalf("TakePhoto(FullQualityPhoto) err = %v", err)
+		}
+		if w := jpegWidth(full); w != 2400 {
+			t.Fatalf("a full quality photo of a 2400 px frame is %d px wide, want 2400", w)
+		}
 	})
 
 	t.Run("TakePhotoAfterStop", func(t *testing.T) {
 		s.Stop()
-		if _, err := s.TakePhoto(); err != media.ErrStreamNotLive {
+		if _, err := s.TakePhoto(media.SmallerPhoto); err != media.ErrStreamNotLive {
 			t.Fatalf("TakePhoto() after Stop err = %v, want media.ErrStreamNotLive", err)
 		}
 	})
+}
+
+// jpegWidth reads the width from the JPEG's start-of-frame segment (0 when there is none).
+func jpegWidth(photo []byte) int {
+	for i := 2; i+8 < len(photo); {
+		if photo[i] != 0xFF {
+			return 0
+		}
+		marker := photo[i+1]
+		if marker == 0xC0 || marker == 0xC1 || marker == 0xC2 {
+			return int(photo[i+7])<<8 | int(photo[i+8])
+		}
+		i += 2 + (int(photo[i+2])<<8 | int(photo[i+3]))
+	}
+	return 0
 }

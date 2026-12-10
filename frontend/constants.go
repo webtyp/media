@@ -14,6 +14,10 @@ const (
 	propDeviceID        = "deviceId"
 	propKind            = "kind"
 	propLabel           = "label"
+	propVideoRequest    = "video"
+	propWidth           = "width"
+	propMuted           = "muted"
+	propHeight          = "height"
 	propReadyState      = "readyState"
 	kindVideoInput      = "videoinput"
 	kindAudioInput      = "audioinput"
@@ -21,10 +25,13 @@ const (
 	tagAudio            = "AUDIO"
 )
 
-// A photo is a JPEG at this quality: the format every viewer and PDF reads.
+// A photo is a JPEG, the format every viewer and PDF reads: at photoQuality when smaller, at fullPhotoQuality and with
+// no resize (noResize is imagefrontend.Config's «keep the size») when full quality.
 const (
-	photoType    = "image/jpeg"
-	photoQuality = 0.9
+	photoType        = "image/jpeg"
+	photoQuality     = 0.9
+	fullPhotoQuality = 0.95
+	noResize         = 0
 )
 
 // haveCurrentData is HTMLMediaElement.HAVE_CURRENT_DATA: the video has a frame to copy.

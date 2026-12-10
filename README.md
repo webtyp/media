@@ -11,7 +11,7 @@ DOMException names, and a photo of the video needs a canvas.
 
 | Without | With |
 |---|---|
-| promises, `DOMException` names to compare, a canvas and an encoder to take a photo | `frontend.Request(media.Camera())`, typed errors, `stream.TakePhoto()` |
+| promises, `DOMException` names to compare, a canvas and an encoder to take a photo | `frontend.Request(media.Camera())`, typed errors, `stream.TakePhoto(media.SmallerPhoto)` |
 
 ## Before You Start
 
@@ -32,10 +32,13 @@ video := dom.NewElement("video") // already in the page, with its id
 if err := stream.AttachTo(*video); err != nil {
 	return
 }
-photo, err := stream.TakePhoto() // JPEG bytes, longest side ≤ 1920 px
+photo, err := stream.TakePhoto(media.SmallerPhoto) // JPEG bytes, longest side ≤ 1920 px
+full, err := stream.TakePhoto(media.FullQualityPhoto) // every pixel the camera gives, JPEG 0.95
+
+frontend.SimulateCamera() // a demo: with no camera on the computer, a moving test picture is the camera
 ```
 
-Source: [frontend/stream.go](frontend/stream.go), [errors.go](errors.go), [constraints.go](constraints.go).
+Source: [frontend/stream.go](frontend/stream.go), [photo_size.go](photo_size.go), [frontend/simulate.go](frontend/simulate.go), [errors.go](errors.go), [constraints.go](constraints.go).
 
 ## Documentation Map
 

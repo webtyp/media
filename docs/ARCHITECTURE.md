@@ -8,7 +8,7 @@ Give Go code in the browser the camera and microphone with typed errors, and a p
 
 - `Constraints` (`constraints.go`, shared root): what to ask for — `Camera()`, `Microphone()`, `Front()`, `Back()`, `Device(id)`.
 - `Request` (`frontend/request.go`): calls `getUserMedia`, maps each `DOMException` to a typed error.
-- `Stream` (`frontend/stream.go`): `AttachTo` a `<video>`/`<audio>`, `TakePhoto`, `Live`, `Stop`.
+- `Stream` (`frontend/stream.go`): `AttachTo` a `<video>`/`<audio>`, `TakePhoto(media.PhotoSize)` (`photo_size.go`: `SmallerPhoto` or `FullQualityPhoto`), `Live`, `Stop`.
 - `Devices` (`frontend/devices.go`): the cameras and microphones the browser lists.
 
 ## Flow

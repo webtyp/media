@@ -67,15 +67,12 @@ func (c Constraints) requested() bool {
 // EncodeFields writes the JavaScript MediaStreamConstraints object. It is the
 // model codec contract consumed by webtyp.com/jsvalue — no map, no reflect.
 //
-// video/audio are emitted as `true` when unqualified, or as a nested object
-// when a facing mode or a device id narrows them.
+// video is always an object that asks for the highest resolution the device gives (ideal 4096x2160: the browser
+// answers with the largest size the camera supports, 720p, 1080p or 4K); left as `true`, browsers open every camera at
+// 640x480. audio is `true` unless a device id narrows it.
 func (c Constraints) EncodeFields(w model.FieldWriter) {
 	if c.hasVideo {
-		if c.facingMode != "" || c.deviceID != "" {
-			w.Object(propVideo, videoConstraint{facingMode: c.facingMode, deviceID: c.deviceID})
-		} else {
-			w.Bool(propVideo, true)
-		}
+		w.Object(propVideo, videoConstraint{facingMode: c.facingMode, deviceID: c.deviceID})
 	}
 	if c.hasAudio {
 		if c.deviceID != "" {
@@ -96,6 +93,8 @@ type videoConstraint struct {
 }
 
 func (v videoConstraint) EncodeFields(w model.FieldWriter) {
+	w.Object(propWidth, idealConstraint{size: highestWidth})
+	w.Object(propHeight, idealConstraint{size: highestHeight})
 	if v.facingMode != "" {
 		w.String(propFacingMode, v.facingMode)
 	}
@@ -104,7 +103,16 @@ func (v videoConstraint) EncodeFields(w model.FieldWriter) {
 	}
 }
 
-func (v videoConstraint) IsNil() bool { return v.facingMode == "" && v.deviceID == "" }
+func (v videoConstraint) IsNil() bool { return false } // always asks for the highest resolution
+
+// idealConstraint is the `width: {ideal: N}` object: the size wanted, never a reason to refuse the camera.
+type idealConstraint struct {
+	size int64
+}
+
+func (i idealConstraint) EncodeFields(w model.FieldWriter) { w.Int(propIdeal, i.size) }
+
+func (i idealConstraint) IsNil() bool { return i.size == 0 }
 
 // trackConstraint is the nested `audio: {...}` object.
 type trackConstraint struct {

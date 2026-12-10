@@ -9,4 +9,13 @@ const (
 	propExact         = "exact"
 	facingUser        = "user"
 	facingEnvironment = "environment"
+	propWidth         = "width"
+	propHeight        = "height"
+	propIdeal         = "ideal"
+)
+
+// The size asked for every camera: 4K, so the browser picks the largest the device supports.
+const (
+	highestWidth  int64 = 4096
+	highestHeight int64 = 2160
 )
