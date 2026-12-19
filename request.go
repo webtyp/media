@@ -1,11 +1,10 @@
-package frontend
+package media
 
 import (
-	"syscall/js"
+	"webtyp.com/js"
 
 	"webtyp.com/await"
 	"webtyp.com/jsvalue"
-	"webtyp.com/media"
 )
 
 func getOrigin(win js.Value) string {
@@ -20,16 +19,16 @@ func getOrigin(win js.Value) string {
 	return origVal.String()
 }
 
-// mediaDevices returns navigator.mediaDevices, or media.ErrNotInBrowser when the
+// mediaDevices returns navigator.mediaDevices, or ErrNotInBrowser when the
 // current global has no such object.
 func mediaDevices(win js.Value) (js.Value, error) {
 	nav := win.Get(propNavigator)
 	if nav.IsUndefined() || nav.IsNull() {
-		return js.Value{}, media.ErrNotInBrowser
+		return js.Value{}, ErrNotInBrowser
 	}
 	md := nav.Get(propMediaDevices)
 	if md.IsUndefined() || md.IsNull() {
-		return js.Value{}, media.ErrNotInBrowser
+		return js.Value{}, ErrNotInBrowser
 	}
 	return md, nil
 }
@@ -40,9 +39,9 @@ func isThenable(v js.Value) bool {
 }
 
 // Request asks the user for access and resolves to a live Stream.
-func Request(c media.Constraints) (*Stream, error) {
+func Request(c Constraints) (*Stream, error) {
 	if c.IsNil() {
-		return nil, media.ErrNoMediaRequested
+		return nil, ErrNoMediaRequested
 	}
 
 	win := js.Global()
@@ -57,13 +56,13 @@ func Request(c media.Constraints) (*Stream, error) {
 
 	promise := md.Call(propGetUserMedia, jsvalue.ToJS(c))
 	if !isThenable(promise) {
-		return nil, media.ErrNotInBrowser
+		return nil, ErrNotInBrowser
 	}
 
 	streamVal, err := await.Promise(promise)
 	if err != nil {
 		typed := errFromRejection(err)
-		if typed == media.ErrInsecureContext {
+		if typed == ErrInsecureContext {
 			return nil, buildInsecureContextErr(getOrigin(win))
 		}
 		return nil, typed

@@ -5,7 +5,7 @@ import (
 )
 
 // TestConstraints covers the builder state; the JavaScript object it becomes is asserted
-// in frontend/frontend_test.go (testConstraintsJS).
+// in browser_test.go (testConstraintsJS).
 func TestConstraints(t *testing.T) {
 	if c := Camera(); !c.hasVideo || c.hasAudio {
 		t.Errorf("Camera() = %+v, want video only", c)

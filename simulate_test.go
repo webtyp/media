@@ -1,12 +1,13 @@
-package frontend
+//go:build wasm
+
+package media
 
 import (
-	"syscall/js"
 	"testing"
+	"webtyp.com/js"
 
 	"webtyp.com/await"
 	"webtyp.com/dom"
-	"webtyp.com/media"
 )
 
 // On a computer with no camera, SimulateCamera makes the browser list one and answer a camera request with a live
@@ -34,7 +35,7 @@ func TestSimulateCamera_AComputerWithoutCameraGetsOne(t *testing.T) {
 	if len(devices) != 1 || devices[0].Kind != KindCamera {
 		t.Fatalf("devices = %+v, want the simulated camera alone", devices)
 	}
-	stream, err := Request(media.Camera())
+	stream, err := Request(Camera())
 	if err != nil {
 		t.Fatalf("Request(Camera): %v", err)
 	}
@@ -60,7 +61,7 @@ func TestSimulateCamera_AComputerWithoutCameraGetsOne(t *testing.T) {
 	if _, err := await.Promise(video.Call("play")); err != nil {
 		t.Fatalf("play: %v", err)
 	}
-	if _, err := stream.TakePhoto(media.SmallerPhoto); err != nil {
+	if _, err := stream.TakePhoto(SmallerPhoto); err != nil {
 		t.Fatalf("TakePhoto from the simulated camera: %v", err)
 	}
 }

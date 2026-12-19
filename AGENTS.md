@@ -24,9 +24,9 @@
 ## This repo
 
 - One concern: the camera and microphone of the browser (`getUserMedia`), their devices and a photo of the live video.
-- Encoding an image is not done here: `TakePhoto` calls `webtyp.com/image/frontend.Compress` with the `<video>` as its
+- Encoding an image is not done here: `TakePhoto` calls `webtyp.com/image.Compress` with the `<video>` as its
   source. Never write a second canvas encoder in this repo.
-- Three places (BUILD_DESTINATIONS D25): the root (`Constraints`, the errors) is shared; `frontend/` (`Request`,
-  `Stream`, `Devices`) is browser only; no build tag anywhere and no server stub. The browser test lives beside its
-  code (`frontend/frontend_test.go`) because it drives unexported `newStream`: the only exception to the `tests/` rule.
+- One package, no `frontend/`: the browser calls go through `webtyp.com/js` (an alias of `syscall/js` in the browser,
+  inert natively). The browser test lives beside its code (`browser_test.go`) because it drives unexported `newStream`:
+  the only exception to the `tests/` rule.
 - Browser tests use a canvas as the camera (`canvas.captureStream()`): no device, no permission prompt.

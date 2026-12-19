@@ -1,8 +1,7 @@
-package frontend
+package media
 
 import (
 	"webtyp.com/fmt"
-	"webtyp.com/media"
 )
 
 const (
@@ -22,17 +21,17 @@ func buildInsecureContextErr(origin string) error {
 func mapDOMException(name string) error {
 	switch name {
 	case domErrNotAllowed:
-		return media.ErrPermissionDenied
+		return ErrPermissionDenied
 	case domErrNotFound:
-		return media.ErrNoDevice
+		return ErrNoDevice
 	case domErrNotReadable:
-		return media.ErrDeviceBusy
+		return ErrDeviceBusy
 	case domErrOverconstrained:
-		return media.ErrConstraintsUnsatisfiable
+		return ErrConstraintsUnsatisfiable
 	case domErrSecurity:
-		return media.ErrInsecureContext
+		return ErrInsecureContext
 	case domErrAbort:
-		return media.ErrAborted
+		return ErrAborted
 	default:
 		return fmt.Err(fmt.Sprintf("media: %s", name))
 	}
@@ -56,6 +55,6 @@ func errFromRejection(err error) error {
 		domErrOverconstrained, domErrSecurity, domErrAbort:
 		return mapDOMException(name)
 	default:
-		return media.ErrPermissionDenied
+		return ErrPermissionDenied
 	}
 }

@@ -1,11 +1,10 @@
-package frontend
+package media
 
 import (
-	"syscall/js"
+	"webtyp.com/js"
 
 	"webtyp.com/await"
 	"webtyp.com/jsvalue"
-	"webtyp.com/media"
 	"webtyp.com/model"
 )
 
@@ -61,7 +60,7 @@ func Devices() ([]Device, error) {
 
 	promise := md.Call(propEnumerateDevs)
 	if !isThenable(promise) {
-		return nil, media.ErrNotInBrowser
+		return nil, ErrNotInBrowser
 	}
 
 	list, err := await.Promise(promise)

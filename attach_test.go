@@ -1,9 +1,11 @@
-package frontend
+//go:build wasm
+
+package media
 
 import (
-	"syscall/js"
 	"testing"
 	"time"
+	"webtyp.com/js"
 
 	"webtyp.com/dom"
 )

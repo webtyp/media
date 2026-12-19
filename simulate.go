@@ -1,6 +1,6 @@
-package frontend
+package media
 
-import "syscall/js"
+import "webtyp.com/js"
 
 // The simulated camera: a 1280×720 picture at 30 frames a second, listed under this label.
 const (
@@ -18,7 +18,7 @@ var simulatedCamera bool
 // camera» and a camera request gets a live moving picture (a canvas). A real camera, when there is one, is used as
 // always. A demo calls it once, before the first Request; a second call does nothing.
 //
-//	frontend.SimulateCamera() // the gastroscopy case of a demo works on a laptop without a camera
+//	media.SimulateCamera() // the gastroscopy case of a demo works on a laptop without a camera
 func SimulateCamera() {
 	md := js.Global().Get("navigator").Get(propMediaDevices)
 	if simulatedCamera || !md.Truthy() {

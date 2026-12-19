@@ -1,12 +1,11 @@
-package frontend
+package media
 
 import (
-	"syscall/js"
+	"webtyp.com/js"
 
 	"webtyp.com/dom"
 	"webtyp.com/fmt"
-	imagefrontend "webtyp.com/image/frontend"
-	"webtyp.com/media"
+	"webtyp.com/image"
 )
 
 // Stream is a live capture. It stays live until Stop, or until the user revokes
@@ -27,24 +26,24 @@ func newStream(v js.Value) *Stream {
 func (s *Stream) AttachTo(el dom.Element) error {
 	id := el.GetID()
 	if id == "" {
-		return media.ErrElementNotMedia
+		return ErrElementNotMedia
 	}
 	doc := js.Global().Get("document")
 	if doc.IsUndefined() || doc.IsNull() {
-		return media.ErrNotInBrowser
+		return ErrNotInBrowser
 	}
 	domEl := doc.Call("getElementById", id)
 	if domEl.IsUndefined() || domEl.IsNull() {
-		return media.ErrElementNotMedia
+		return ErrElementNotMedia
 	}
 
 	tagVal := domEl.Get(propTagName)
 	if tagVal.IsUndefined() || tagVal.IsNull() {
-		return media.ErrElementNotMedia
+		return ErrElementNotMedia
 	}
 	tag := fmt.ToUpper(tagVal.String())
 	if tag != tagVideo && tag != tagAudio {
-		return media.ErrElementNotMedia
+		return ErrElementNotMedia
 	}
 
 	if tag == tagVideo && !s.HasAudio() {
@@ -57,26 +56,26 @@ func (s *Stream) AttachTo(el dom.Element) error {
 	return nil
 }
 
-// TakePhoto returns the frame the attached <video> shows now, as a JPEG of the size asked: media.SmallerPhoto (no
-// larger than imagefrontend.DefaultMaxEdge pixels on its longest side) or media.FullQualityPhoto (every pixel the
+// TakePhoto returns the frame the attached <video> shows now, as a JPEG of the size asked: SmallerPhoto (no
+// larger than image.DefaultMaxEdge pixels on its longest side) or FullQualityPhoto (every pixel the
 // camera gives). Call AttachTo with a <video> first.
 //
-//	photo, err := stream.TakePhoto(media.SmallerPhoto) // photo[0:2] == 0xFF 0xD8
-func (s *Stream) TakePhoto(size media.PhotoSize) ([]byte, error) {
+//	photo, err := stream.TakePhoto(SmallerPhoto) // photo[0:2] == 0xFF 0xD8
+func (s *Stream) TakePhoto(size PhotoSize) ([]byte, error) {
 	if !s.Live() {
-		return nil, media.ErrStreamNotLive
+		return nil, ErrStreamNotLive
 	}
 	if s.video.IsUndefined() || s.video.IsNull() {
-		return nil, media.ErrNoVideoAttached
+		return nil, ErrNoVideoAttached
 	}
 	if s.video.Get(propReadyState).Int() < haveCurrentData {
-		return nil, media.ErrNoFrameYet
+		return nil, ErrNoFrameYet
 	}
-	config := imagefrontend.Config{MaxEdge: imagefrontend.DefaultMaxEdge, Quality: photoQuality, Type: photoType}
-	if size == media.FullQualityPhoto {
-		config = imagefrontend.Config{MaxEdge: noResize, Quality: fullPhotoQuality, Type: photoType}
+	config := image.CompressConfig{MaxEdge: image.DefaultMaxEdge, Quality: photoQuality, Type: photoType}
+	if size == FullQualityPhoto {
+		config = image.CompressConfig{MaxEdge: noResize, Quality: fullPhotoQuality, Type: photoType}
 	}
-	res, err := imagefrontend.Compress(s.video, config)
+	res, err := image.Compress(s.video, config)
 	if err != nil {
 		return nil, err
 	}
