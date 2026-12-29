@@ -356,6 +356,23 @@ func testTakePhoto(t *testing.T) {
 		}
 	})
 
+	// The camera counts as open before its first picture arrives: a press right then said the photo had failed.
+	t.Run("TakePhotoBeforeTheFirstFrame", func(t *testing.T) {
+		videoEl := doc.Call("createElement", "video")
+		videoEl.Set("id", "test-first-frame-video")
+		videoEl.Set("autoplay", true) // as every screen with a camera draws it
+		body.Call("appendChild", videoEl)
+		defer body.Call("removeChild", videoEl)
+		el := dom.NewElement("video")
+		el.SetID("test-first-frame-video")
+		if err := s.AttachTo(*el); err != nil {
+			t.Fatalf("AttachTo(video) err = %v", err)
+		}
+		if photo, err := s.TakePhoto(SmallerPhoto); err != nil || len(photo) == 0 {
+			t.Fatalf("a photo asked as the camera opens: %d bytes, err = %v", len(photo), err)
+		}
+	})
+
 	t.Run("TakePhotoAfterStop", func(t *testing.T) {
 		s.Stop()
 		if _, err := s.TakePhoto(SmallerPhoto); err != ErrStreamNotLive {

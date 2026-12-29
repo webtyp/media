@@ -53,3 +53,10 @@ const (
 
 // haveCurrentData is HTMLMediaElement.HAVE_CURRENT_DATA: the video has a frame to copy.
 const haveCurrentData = 2
+
+// A photo asked as the camera opens is tried again every frameRetry until its first picture arrives, up to
+// firstFrameWait (milliseconds): a slow computer or a capture card takes a moment.
+const (
+	frameRetry     = 100
+	firstFrameWait = 3000
+)

@@ -1,11 +1,11 @@
 package media
 
 import (
-	"webtyp.com/js"
-
+	"webtyp.com/await"
 	"webtyp.com/dom"
 	"webtyp.com/fmt"
 	"webtyp.com/image"
+	"webtyp.com/js"
 )
 
 // Stream is a live capture. It stays live until Stop, or until the user revokes
@@ -58,10 +58,29 @@ func (s *Stream) AttachTo(el dom.Element) error {
 
 // TakePhoto returns the frame the attached <video> shows now, as a JPEG of the size asked: SmallerPhoto (no
 // larger than image.DefaultMaxEdge pixels on its longest side) or FullQualityPhoto (every pixel the
-// camera gives). Call AttachTo with a <video> first.
+// camera gives). Call AttachTo with a <video> first. A photo asked before the camera gives its first picture waits for
+// it, up to firstFrameWait.
 //
 //	photo, err := stream.TakePhoto(SmallerPhoto) // photo[0:2] == 0xFF 0xD8
 func (s *Stream) TakePhoto(size PhotoSize) ([]byte, error) {
+	config := image.CompressConfig{MaxEdge: image.DefaultMaxEdge, Quality: photoQuality, Type: photoType}
+	if size == FullQualityPhoto {
+		config = image.CompressConfig{MaxEdge: noResize, Quality: fullPhotoQuality, Type: photoType}
+	}
+	for waited := 0; ; waited += frameRetry {
+		photo, err := s.copyFrame(config)
+		if err == nil || err == ErrStreamNotLive || err == ErrNoVideoAttached || waited >= firstFrameWait {
+			return photo, err
+		}
+		if err := pause(frameRetry); err != nil {
+			return nil, err
+		}
+	}
+}
+
+// copyFrame encodes the frame the video shows now. It fails for a moment while the camera opens: the browser says the
+// video has a frame slightly before it lets anybody copy it.
+func (s *Stream) copyFrame(config image.CompressConfig) ([]byte, error) {
 	if !s.Live() {
 		return nil, ErrStreamNotLive
 	}
@@ -71,15 +90,22 @@ func (s *Stream) TakePhoto(size PhotoSize) ([]byte, error) {
 	if s.video.Get(propReadyState).Int() < haveCurrentData {
 		return nil, ErrNoFrameYet
 	}
-	config := image.CompressConfig{MaxEdge: image.DefaultMaxEdge, Quality: photoQuality, Type: photoType}
-	if size == FullQualityPhoto {
-		config = image.CompressConfig{MaxEdge: noResize, Quality: fullPhotoQuality, Type: photoType}
-	}
 	res, err := image.Compress(s.video, config)
 	if err != nil {
 		return nil, err
 	}
 	return res.Data, nil
+}
+
+// pause waits ms milliseconds without holding the page.
+func pause(ms int) error {
+	timer := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		js.Global().Call("setTimeout", args[0], ms)
+		return nil
+	})
+	defer timer.Release()
+	_, err := await.Promise(js.Global().Get("Promise").New(timer))
+	return err
 }
 
 // Stop ends every track and releases the hardware. Safe to call twice.
