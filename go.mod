@@ -9,7 +9,7 @@ require (
 	webtyp.com/image v0.1.40
 	webtyp.com/js v0.1.15
 	webtyp.com/jsvalue v0.1.29
-	webtyp.com/model v0.2.38
+	webtyp.com/model v0.3.0
 )
 
 require (
