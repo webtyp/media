@@ -3,10 +3,10 @@ module webtyp.com/media
 go 1.26.8
 
 require (
-	webtyp.com/await v0.1.3
+	webtyp.com/await v0.1.4
 	webtyp.com/dom v0.13.47
 	webtyp.com/fmt v1.0.3
-	webtyp.com/image v0.1.40
+	webtyp.com/image v0.1.41
 	webtyp.com/js v0.1.15
 	webtyp.com/jsvalue v0.1.29
 	webtyp.com/model v0.3.0
