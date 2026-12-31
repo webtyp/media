@@ -3,10 +3,10 @@ module webtyp.com/media
 go 1.26.8
 
 require (
-	webtyp.com/await v0.1.4
+	webtyp.com/await v0.1.5
 	webtyp.com/dom v0.13.47
-	webtyp.com/fmt v1.0.3
-	webtyp.com/image v0.1.41
+	webtyp.com/fmt v1.0.6
+	webtyp.com/image v0.1.42
 	webtyp.com/js v0.1.15
 	webtyp.com/jsvalue v0.1.29
 	webtyp.com/model v0.3.0
@@ -14,7 +14,7 @@ require (
 
 require (
 	webtyp.com/calendar v0.1.1 // indirect
-	webtyp.com/context v0.0.23 // indirect
+	webtyp.com/context v0.0.25 // indirect
 	webtyp.com/escape v0.1.0 // indirect
 	webtyp.com/time v0.6.10 // indirect
 )
