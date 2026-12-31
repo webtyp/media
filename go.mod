@@ -4,9 +4,9 @@ go 1.26.8
 
 require (
 	webtyp.com/await v0.1.5
-	webtyp.com/dom v0.13.50
+	webtyp.com/dom v0.13.51
 	webtyp.com/fmt v1.0.6
-	webtyp.com/image v0.1.46
+	webtyp.com/image v0.1.47
 	webtyp.com/js v0.1.15
 	webtyp.com/jsvalue v0.1.30
 	webtyp.com/model v0.3.0
